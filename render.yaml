@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: civic-grievance-api
+    runtime: python
+    plan: free
+    rootDir: api
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ENVIRONMENT
+        value: staging
+      - key: DEMO_MODE
+        value: "true"
+      - key: DEMO_OTP_CODE
+        value: "000000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_TTL_MINUTES
+        value: "480"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: MOCK_PORTAL_BASE_URL
+        sync: false
+      - key: PORTAL_ADAPTER_MODE
+        value: manual
+      - key: UPLOAD_DIR
+        value: /tmp/uploads
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: SEED_ADMIN_EMAIL
+        value: admin@kanpur-sample.local
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_OFFICER_1_EMAIL
+        value: officer1@kanpur-sample.local
+      - key: SEED_OFFICER_1_PASSWORD
+        sync: false
+      - key: SEED_OFFICER_2_EMAIL
+        value: officer2@kanpur-sample.local
+      - key: SEED_OFFICER_2_PASSWORD
+        sync: false

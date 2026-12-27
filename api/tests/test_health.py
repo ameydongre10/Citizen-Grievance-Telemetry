@@ -1,9 +1,11 @@
 """Tests for the Phase 1 /health endpoint."""
 
+import ssl
+
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
-from app.db import check_database_health, reset_engine
+from app.db import check_database_health, prepare_pg8000_url_and_args, reset_engine
 from app.main import create_app
 
 
@@ -56,3 +58,12 @@ def test_health_degraded_when_db_fails(monkeypatch) -> None:
     assert body["status"] == "degraded"
     assert body["database"] == "error"
     assert body["detail"] == "OperationalError"
+
+
+def test_prepare_pg8000_url_handles_neon_sslmode() -> None:
+    """Neon postgres://...?sslmode=require URIs convert cleanly for pg8000."""
+    clean_url, connect_args = prepare_pg8000_url_and_args(
+        "postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require&channel_binding=require"
+    )
+    assert clean_url == "postgresql+pg8000://user:pass@ep-demo.neon.tech/neondb"
+    assert isinstance(connect_args.get("ssl_context"), ssl.SSLContext)

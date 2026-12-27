@@ -1,9 +1,12 @@
 """Database engine, session factory, and declarative base."""
 
+import ssl
 from collections.abc import Generator
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.config import get_settings
 
@@ -16,6 +19,54 @@ _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
 
 
+def prepare_pg8000_url_and_args(raw_url: str) -> tuple[str, dict[str, object]]:
+    """Normalize Neon/Postgres URIs for pg8000 and map sslmode into ssl_context."""
+    url = raw_url.strip()
+    if url.startswith("postgres://"):
+        url = "postgresql+pg8000://" + url[len("postgres://") :]
+    elif url.startswith("postgresql://"):
+        url = "postgresql+pg8000://" + url[len("postgresql://") :]
+
+    parts = urlsplit(url)
+    query_items = parse_qsl(parts.query, keep_blank_values=True)
+    connect_args: dict[str, object] = {}
+
+    if parts.scheme.startswith("postgresql+pg8000"):
+        filtered: list[tuple[str, str]] = []
+        ssl_requested = False
+        for k, v in query_items:
+            lower_k = k.lower()
+            if lower_k == "sslmode":
+                if v.lower() not in {"disable", "allow"}:
+                    ssl_requested = True
+            elif lower_k == "channel_binding":
+                continue
+            else:
+                filtered.append((k, v))
+        if ssl_requested:
+            connect_args["ssl_context"] = ssl.create_default_context()
+        clean_query = urlencode(filtered)
+        url = urlunsplit(
+            (parts.scheme, parts.netloc, parts.path, clean_query, parts.fragment)
+        )
+
+    return url, connect_args
+
+
+def build_sqlalchemy_engine(
+    database_url: str, *, use_null_pool: bool = False
+) -> Engine:
+    """Create a SQLAlchemy Engine cleanly handling pg8000 TLS query parameters."""
+    clean_url, connect_args = prepare_pg8000_url_and_args(database_url)
+    kwargs: dict[str, object] = {
+        "pool_pre_ping": True,
+        "connect_args": connect_args,
+    }
+    if use_null_pool:
+        kwargs["poolclass"] = NullPool
+    return create_engine(clean_url, **kwargs)
+
+
 def get_engine() -> Engine | None:
     """Return a lazily initialized SQLAlchemy engine when DATABASE_URL is configured."""
     global _engine, _session_factory
@@ -23,7 +74,7 @@ def get_engine() -> Engine | None:
     if not settings.database_url:
         return None
     if _engine is None:
-        _engine = create_engine(settings.database_url, pool_pre_ping=True)
+        _engine = build_sqlalchemy_engine(settings.database_url)
         _session_factory = sessionmaker(bind=_engine, autocommit=False, autoflush=False)
     return _engine
 

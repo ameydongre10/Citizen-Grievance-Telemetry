@@ -1,11 +1,9 @@
 from logging.config import fileConfig
 
-from sqlalchemy import engine_from_config, pool
-
 from alembic import context
 from app import models  # noqa: F401
 from app.config import get_settings
-from app.db import Base
+from app.db import Base, build_sqlalchemy_engine
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -61,11 +59,10 @@ def run_migrations_online() -> None:
     and associate a connection with the context.
 
     """
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    url = config.get_main_option("sqlalchemy.url")
+    if not url:
+        raise RuntimeError("sqlalchemy.url is not configured")
+    connectable = build_sqlalchemy_engine(url, use_null_pool=True)
 
     with connectable.connect() as connection:
         context.configure(
