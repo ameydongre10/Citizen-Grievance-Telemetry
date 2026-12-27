@@ -398,8 +398,15 @@ def test_15_citizens_full_lifecycle_and_slow_3g_playwright(tmp_path: Path) -> No
         assert nw_after["fake_closures"] == 1
         assert float(nw_after["score"]) < baseline_score
     finally:
-        api_proc.terminate()
-        web_proc.terminate()
-        api_proc.wait(timeout=10)
-        web_proc.wait(timeout=10)
+        for proc in (api_proc, web_proc):
+            if os.name == "nt":
+                subprocess.run(
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+            else:
+                proc.terminate()
+                proc.wait(timeout=10)
         engine.dispose()

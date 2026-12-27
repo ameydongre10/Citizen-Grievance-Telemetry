@@ -41,8 +41,8 @@ docker compose ps
 cd api
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-playwright install chromium
+.\.venv\Scripts\python -m pip install -r requirements.txt
+.\.venv\Scripts\playwright install chromium
 .\.venv\Scripts\python -m alembic upgrade head
 .\.venv\Scripts\python -m app.demo reset
 ```
