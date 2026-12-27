@@ -5,6 +5,7 @@ development and testing only. Replace sample wards with real municipal boundarie
 using `python -m app.services.wards <path-to-wards.geojson>`.
 """
 
+import argparse
 import json
 import tempfile
 import uuid
@@ -270,8 +271,24 @@ def seed_all(session: Session) -> None:
     session.flush()
 
 
-def main() -> None:
-    """CLI entrypoint: python -m app.seed."""
+def main(argv: list[str] | None = None) -> None:
+    """CLI entrypoint: python -m app.seed [--skip-in-prod]."""
+    parser = argparse.ArgumentParser(description="Seed SAMPLE Kanpur fixtures")
+    parser.add_argument(
+        "--skip-in-prod",
+        action="store_true",
+        help="Exit 0 without seeding when ENVIRONMENT is production",
+    )
+    args = parser.parse_args(argv)
+
+    settings = get_settings()
+    if args.skip_in_prod and settings.environment.strip().lower() in {
+        "production",
+        "prod",
+    }:
+        print("Skipping SAMPLE seed because ENVIRONMENT is production.")
+        return
+
     engine = get_engine()
     if engine is None:
         raise SystemExit("DATABASE_URL is not configured")
