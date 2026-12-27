@@ -4,7 +4,6 @@ import argparse
 import shutil
 import sys
 from dataclasses import dataclass
-from pathlib import Path
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -13,6 +12,7 @@ from app.config import Settings, get_settings
 from app.db import get_engine
 from app.seed import seed_all
 from app.services.escalation import run_escalation_sweep
+from app.services.media import resolve_writable_upload_dir
 
 
 def assert_demo_only(settings: Settings | None = None) -> Settings:
@@ -51,7 +51,7 @@ def reset_and_seed_sample_data(
     session.execute(text("DELETE FROM users WHERE role = 'citizen'"))
     session.flush()
 
-    upload_root = Path(cfg.upload_dir)
+    upload_root = resolve_writable_upload_dir(cfg.upload_dir)
     if upload_root.exists():
         for child in upload_root.iterdir():
             if child.is_dir():

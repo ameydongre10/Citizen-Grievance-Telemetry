@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import FileResponse
@@ -21,6 +20,7 @@ from app.schemas import (
     ManualReferencePayload,
 )
 from app.services.bridge_worker import process_next_filing_job, run_status_sync_sweep
+from app.services.media import resolve_writable_upload_dir
 from app.services.portal_adapter import ManualAssistedAdapter
 
 router = APIRouter(prefix="/gov-bridge", tags=["gov-bridge"])
@@ -215,7 +215,7 @@ def get_job_screenshot(
             message="No screenshot recorded for this job",
         )
 
-    bridge_root = (Path(settings.upload_dir) / "bridge").resolve()
+    bridge_root = (resolve_writable_upload_dir(settings.upload_dir) / "bridge").resolve()
     target = (bridge_root / job.screenshot_path).resolve()
     if not str(target).startswith(str(bridge_root)) or not target.is_file():
         raise AppError(

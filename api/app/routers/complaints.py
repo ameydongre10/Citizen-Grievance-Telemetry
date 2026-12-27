@@ -2,7 +2,6 @@
 
 import uuid
 from datetime import timedelta
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, status
 from fastapi.responses import FileResponse
@@ -40,7 +39,7 @@ from app.schemas import (
 )
 from app.services.ai_triage import GeminiModelClient, triage_complaint_text
 from app.services.intake import submit_complaint_in_transaction
-from app.services.media import read_and_store_upload
+from app.services.media import read_and_store_upload, resolve_writable_upload_dir
 
 router = APIRouter(tags=["complaints"])
 
@@ -233,7 +232,7 @@ def get_photo(
             code="PHOTO_NOT_FOUND",
             message="Photo not found",
         )
-    upload_root = Path(settings.upload_dir).resolve()
+    upload_root = resolve_writable_upload_dir(settings.upload_dir)
     target_path = (upload_root / photo.storage_path).resolve()
     if not str(target_path).startswith(str(upload_root)) or not target_path.is_file():
         raise AppError(

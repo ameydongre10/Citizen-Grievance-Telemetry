@@ -1,6 +1,7 @@
 """Uploaded photo validation, re-encoding, EXIF stripping, and storage."""
 
 import io
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -15,6 +16,18 @@ ALLOWED_IMAGE_FORMATS: dict[str, tuple[str, str]] = {
     "PNG": ("PNG", "png"),
     "WEBP": ("WEBP", "webp"),
 }
+
+
+def resolve_writable_upload_dir(configured_dir: str | Path) -> Path:
+    """Ensure upload_dir is writable, falling back to temp dir on read-only paths."""
+    candidate = Path(configured_dir)
+    try:
+        candidate.mkdir(parents=True, exist_ok=True)
+        return candidate.resolve()
+    except OSError:
+        fallback = Path(tempfile.gettempdir()) / "civic_uploads"
+        fallback.mkdir(parents=True, exist_ok=True)
+        return fallback.resolve()
 
 
 def sanitize_and_store_photo(
@@ -85,8 +98,7 @@ def sanitize_and_store_photo(
             save_kwargs["quality"] = 85
         reencoded.save(out_buf, **save_kwargs)
 
-    target_dir = Path(upload_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
+    target_dir = resolve_writable_upload_dir(upload_dir)
     filename = f"{uuid.uuid4().hex}.{ext}"
     (target_dir / filename).write_bytes(out_buf.getvalue())
     return filename

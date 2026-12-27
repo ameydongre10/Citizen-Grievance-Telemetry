@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from pathlib import Path
 
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
@@ -14,6 +13,7 @@ from app.domain.config import DEFAULT_RULES_CONFIG, DomainRulesConfig
 from app.domain.enums import FilingStatus, WorkflowStatus
 from app.domain.sla import default_utc_clock, ensure_utc
 from app.models import Complaint, FilingJob, Incident, Ward
+from app.services.media import resolve_writable_upload_dir
 from app.services.portal_adapter import (
     ManualAssistedAdapter,
     MockPortalAdapter,
@@ -28,7 +28,7 @@ def resolve_adapter(
     adapter_name: str, settings: Settings, config: DomainRulesConfig = DEFAULT_RULES_CONFIG
 ) -> PortalAdapter:
     """Instantiate the configured PortalAdapter without ever hitting real gov URLs."""
-    bridge_shots = Path(settings.upload_dir) / "bridge"
+    bridge_shots = resolve_writable_upload_dir(settings.upload_dir) / "bridge"
     if adapter_name == "mock_portal" and settings.demo_mode:
         return MockPortalAdapter(
             base_url=settings.mock_portal_base_url,

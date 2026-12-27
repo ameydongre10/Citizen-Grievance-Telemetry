@@ -222,22 +222,13 @@ def _upsert_user(
 
 
 def seed_all(session: Session) -> None:
-    """Idempotently seed SAMPLE wards, SAMPLE POIs, 1 admin, and 2 officers."""
+    """Idempotently seed SAMPLE wards, SAMPLE POIs, admin, and configured officers."""
     settings = get_settings()
     if settings.environment.strip().lower() in {"production", "prod"}:
         raise RuntimeError("SAMPLE seed_all cannot run when ENVIRONMENT is production")
-    missing = [
-        name
-        for name, val in (
-            ("SEED_ADMIN_PASSWORD", settings.seed_admin_password),
-            ("SEED_OFFICER_1_PASSWORD", settings.seed_officer_1_password),
-            ("SEED_OFFICER_2_PASSWORD", settings.seed_officer_2_password),
-        )
-        if not val
-    ]
-    if missing:
+    if not settings.seed_admin_password:
         raise RuntimeError(
-            f"Missing required seed password environment variable(s): {', '.join(missing)}"
+            "Missing required seed password environment variable: SEED_ADMIN_PASSWORD"
         )
 
     ward_ids = _upsert_sample_wards(session)
@@ -248,26 +239,28 @@ def seed_all(session: Session) -> None:
         email=settings.seed_admin_email,
         full_name="SAMPLE Platform Admin",
         role=UserRole.ADMIN,
-        password=settings.seed_admin_password or "",
+        password=settings.seed_admin_password,
     )
-    _upsert_user(
-        session,
-        email=settings.seed_officer_1_email,
-        full_name="SAMPLE Officer Sanitation NW",
-        role=UserRole.OFFICER,
-        password=settings.seed_officer_1_password or "",
-        ward_id=ward_ids["SAMPLE-KANPUR-NW"],
-        department="Sanitation & Solid Waste",
-    )
-    _upsert_user(
-        session,
-        email=settings.seed_officer_2_email,
-        full_name="SAMPLE Officer Roads & Water NE",
-        role=UserRole.OFFICER,
-        password=settings.seed_officer_2_password or "",
-        ward_id=ward_ids["SAMPLE-KANPUR-NE"],
-        department="Public Works & Water",
-    )
+    if settings.seed_officer_1_password:
+        _upsert_user(
+            session,
+            email=settings.seed_officer_1_email,
+            full_name="SAMPLE Officer Sanitation NW",
+            role=UserRole.OFFICER,
+            password=settings.seed_officer_1_password,
+            ward_id=ward_ids["SAMPLE-KANPUR-NW"],
+            department="Sanitation & Solid Waste",
+        )
+    if settings.seed_officer_2_password:
+        _upsert_user(
+            session,
+            email=settings.seed_officer_2_email,
+            full_name="SAMPLE Officer Roads & Water NE",
+            role=UserRole.OFFICER,
+            password=settings.seed_officer_2_password,
+            ward_id=ward_ids["SAMPLE-KANPUR-NE"],
+            department="Public Works & Water",
+        )
     session.flush()
 
 
