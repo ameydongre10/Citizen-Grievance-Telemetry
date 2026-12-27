@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+@theme {
+  /* Core civic palette */
+  --color-navy: #0B1F33;
+  --color-primary: #0F766E;
+  --color-primary-hover: #115E59;
+  --color-background: #F7F8FA;
+  --color-surface: #FFFFFF;
+  --color-border: #E2E8F0;
+  --color-text: #0F172A;
+  --color-muted: #475569;
+
+  /* Status tokens (pair with text label + Lucide icon) */
+  --color-status-green: #15803D;
+  --color-status-amber: #B45309;
+  --color-status-red: #B91C1C;
+  --color-status-info: #1D4ED8;
+
+  /* Typography */
+  --font-sans: var(--font-inter), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 32px;
+
+  /* Radii (8px controls, 12px cards) */
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  /* Single soft shadow */
+  --shadow-soft: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+}
+
+html {
+  background-color: var(--color-background);
+  color: var(--color-text);
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
